@@ -1,6 +1,6 @@
 <script>
   import { onMount, tick } from 'svelte';
-  import Router, { push } from 'svelte-spa-router';
+  import Router, { push, location } from 'svelte-spa-router';
   import { wrap } from 'svelte-spa-router/wrap';
   import Sidebar from './lib/components/Sidebar.svelte';
   import Toast from './lib/components/Toast.svelte';
@@ -279,6 +279,9 @@
         config = await invoke('get_config');
         runtimeConfig = config;
         cache.setConfig(config);
+        if (config.eye_care_only && $location === '/') {
+          push('/eye-care');
+        }
       } catch (e) {
         console.error('加载配置失败:', e);
         config = { work_end_hour: 18 };
@@ -554,7 +557,7 @@
     <!-- 左侧边栏 -->
     <aside class="app-shell-sidebar-frame min-h-0">
       <div class="app-shell-sidebar h-full flex flex-col overflow-hidden">
-        <Sidebar {isRecording} {isPaused} />
+        <Sidebar {isRecording} {isPaused} eyeCareOnly={runtimeConfig?.eye_care_only === true} />
       </div>
     </aside>
 

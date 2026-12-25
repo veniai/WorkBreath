@@ -5,6 +5,7 @@
 
   export let isRecording = true;
   export let isPaused = false;
+  export let eyeCareOnly = false;
   
   let localeMenuOpen = false;
   let localeMenuContainer;
@@ -18,6 +19,11 @@
     { path: '/settings', labelKey: 'sidebar.nav.settings', icon: 'settings' },
     { path: '/about', labelKey: 'sidebar.nav.about', icon: 'info' },
   ];
+
+  const eyeCareOnlyPaths = ['/eye-care', '/settings', '/about'];
+  $: visibleNavItems = eyeCareOnly
+    ? navItems.filter((item) => eyeCareOnlyPaths.includes(item.path))
+    : navItems;
 
   $: currentLocale = $locale;
   $: translate = (key, params = {}) => {
@@ -103,7 +109,8 @@
       </div>
     </div>
 
-    <!-- 录制状态 -->
+    <!-- 录制状态（仅护眼模式不显示录制状态） -->
+    {#if !eyeCareOnly}
     <div class="sidebar-status sidebar-status-panel">
       <div class="flex items-center justify-between gap-3">
         <div class="sidebar-recording-copy flex items-center gap-2 min-w-0">
@@ -143,13 +150,14 @@
         </button>
       </div>
     </div>
+    {/if}
   </div>
 
   <div class="sidebar-main">
     <!-- 导航菜单 -->
     <nav class="sidebar-nav sidebar-nav-section">
       <ul class="sidebar-nav-list">
-        {#each navItems as item}
+        {#each visibleNavItems as item}
           <li>
             <a href={item.path} use:link
               class="group sidebar-nav-item

@@ -580,6 +580,8 @@ export default {
       hideDockIconDescription: '隱藏後僅透過系統托盤存取應用',
       lightweightMode: '輕量模式',
       lightweightModeDescription: '關閉主介面後僅保留背景記錄與托盤，重新打開時按需重建',
+    eyeCareOnly: '僅護眼模式',
+    eyeCareOnlyDescription: '只保留護眼計時提醒；關閉記錄、截圖、AI 等背景功能，切換後重啟應用生效',
       localApi: '本地 API',
       localApiDescription: '預設關閉，可依監聽位址提供給本機、區域網路腳本、Bot 或自動化框架調用目前裝置的日報能力。',
       localApiPort: '監聽埠',

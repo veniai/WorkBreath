@@ -3334,8 +3334,15 @@ async fn main() {
     }
 
     // 初始化数据库
+    // 仅护眼模式不碰磁盘历史库：使用内存库，旧 workreview.db 保持原样不写入。
     let db_path = data_dir.join("workreview.db");
-    let database = Database::new(&db_path).expect("初始化数据库失败");
+    let eye_care_only = config.eye_care_only;
+    let database = if eye_care_only {
+        log::info!("仅护眼模式已启用：使用内存数据库，不读写历史记录库");
+        Database::new_in_memory().expect("初始化内存数据库失败")
+    } else {
+        Database::new(&db_path).expect("初始化数据库失败")
+    };
 
     // 版本变化检测（首次启动同样视为变化）：FTS 重建门控与下方录屏权限引导复用
     let current_version = env!("CARGO_PKG_VERSION").to_string();
@@ -3343,25 +3350,27 @@ async fn main() {
 
     // 首次启动或升级后重建 FTS 索引，确保历史数据可被全文检索。
     // 平时启动跳过：全量重建成本随库体积线性增长,而 FTS 触发器已维持增量同步
-    if is_version_changed {
+    if is_version_changed && !eye_care_only {
         if let Err(e) = database.rebuild_fts_index() {
             log::warn!("FTS 索引重建失败（不影响核心功能）: {e}");
         }
     }
 
     // 载入 AI 实体分类缓存到内存查询表（采集循环即时查询,零额外 IO）
-    match database.load_entity_category_cache() {
-        Ok(entries) => {
-            if !entries.is_empty() {
-                log::info!("载入实体分类缓存 {} 条", entries.len());
-            }
-            if let Ok(mut map) = entity_category_cache().write() {
-                for (key, base, semantic) in entries {
-                    map.insert(key, (base, semantic));
+    if !eye_care_only {
+        match database.load_entity_category_cache() {
+            Ok(entries) => {
+                if !entries.is_empty() {
+                    log::info!("载入实体分类缓存 {} 条", entries.len());
+                }
+                if let Ok(mut map) = entity_category_cache().write() {
+                    for (key, base, semantic) in entries {
+                        map.insert(key, (base, semantic));
+                    }
                 }
             }
+            Err(e) => log::warn!("载入实体分类缓存失败: {e}"),
         }
-        Err(e) => log::warn!("载入实体分类缓存失败: {e}"),
     }
 
     // 初始化隐私过滤器
@@ -3450,7 +3459,9 @@ async fn main() {
     );
 
     // 配置损坏时使用默认存储策略会误删历史数据，因此故障安全启动必须跳过清理。
-    if should_run_startup_cleanup(config_load_status) {
+    if eye_care_only {
+        log::info!("仅护眼模式：跳过启动存储清理，保留历史数据原样不动");
+    } else if should_run_startup_cleanup(config_load_status) {
         if let Err(e) = storage_manager.cleanup() {
             log::warn!("启动时清理存储失败: {e}");
         }
@@ -3458,7 +3469,11 @@ async fn main() {
         log::warn!("配置损坏，已跳过启动存储清理以保护历史数据");
     }
 
-    let (is_recording, is_paused) = initial_recording_state(config_load_status);
+    let (is_recording, is_paused) = if eye_care_only {
+        (false, false)
+    } else {
+        initial_recording_state(config_load_status)
+    };
 
     // 创建应用状态，使用 Arc 包装以便在多个地方共享
     let app_state = Arc::new(Mutex::new(AppState {
@@ -3608,7 +3623,7 @@ async fn main() {
             let launch_args = std::env::args().collect::<Vec<_>>();
             // 获取 Arc<Mutex<AppState>> 并克隆以便在异步任务中使用
             let state = app.state::<Arc<Mutex<AppState>>>();
-            let should_hide_main_window = {
+            let (should_hide_main_window, eye_care_only) = {
                 let state_guard = state.inner().lock().unwrap_or_else(|e| e.into_inner());
                 if state_guard.config.auto_start {
                     if let Err(e) = autostart::enable_autostart(
@@ -3626,7 +3641,7 @@ async fn main() {
                     state_guard.config.auto_start_silent,
                     launch_args,
                 );
-                result
+                (result, state_guard.config.eye_care_only)
             };
 
             if should_hide_main_window {
@@ -3647,11 +3662,15 @@ async fn main() {
             let app_handle = app.handle().clone();
             let screenshot_app_handle = app.handle().clone();
 
-            if let Err(e) = localhost_api::sync_localhost_api_runtime(app.handle(), state.inner()) {
-                log::warn!("初始化本地 API 失败: {e}");
-            }
-            if let Err(e) = telegram_bot::sync_telegram_bot_runtime(state.inner()) {
-                log::warn!("初始化 Telegram Bot 失败: {e}");
+            if !eye_care_only {
+                if let Err(e) =
+                    localhost_api::sync_localhost_api_runtime(app.handle(), state.inner())
+                {
+                    log::warn!("初始化本地 API 失败: {e}");
+                }
+                if let Err(e) = telegram_bot::sync_telegram_bot_runtime(state.inner()) {
+                    log::warn!("初始化 Telegram Bot 失败: {e}");
+                }
             }
 
             // 创建 Tauri v2 系统托盘
@@ -3678,14 +3697,14 @@ async fn main() {
                 MenuItemBuilder::with_id(TRAY_MENU_QUIT_ID, tray_label("quit", &tray_locale))
                     .build(app)?;
 
-            let menu = MenuBuilder::new(app)
-                .item(&show)
-                .separator()
-                .item(&recording_toggle)
-                .item(&lightweight_mode)
-                .separator()
-                .item(&quit)
-                .build()?;
+            let mut menu_builder = MenuBuilder::new(app).item(&show).separator();
+            if !eye_care_only {
+                menu_builder = menu_builder
+                    .item(&recording_toggle)
+                    .item(&lightweight_mode)
+                    .separator();
+            }
+            let menu = menu_builder.item(&quit).build()?;
 
             app.manage(TrayMenuState {
                 show: show.clone(),
@@ -3775,33 +3794,39 @@ async fn main() {
                 })
                 .build(app)?;
 
-            // 启动后台截屏任务
-            tauri::async_runtime::spawn(async move {
-                background_screenshot_task(state_clone, screenshot_app_handle).await;
-            });
+            if eye_care_only {
+                log::info!(
+                    "仅护眼模式：只启动护眼计时任务，跳过录制、截屏、小时摘要、补传、清理与实体分类"
+                );
+            } else {
+                // 启动后台截屏任务
+                tauri::async_runtime::spawn(async move {
+                    background_screenshot_task(state_clone, screenshot_app_handle).await;
+                });
+
+                // 启动小时摘要生成任务（每小时检查一次）
+                tauri::async_runtime::spawn(async move {
+                    hourly_summary_task(state_clone2).await;
+                });
+
+                // 启动远程截图补传任务（每 10 分钟扫描一次，兜底断网期间漏传的截图）
+                tauri::async_runtime::spawn(async move {
+                    remote_upload_backfill_task(state_clone4).await;
+                });
+
+                // 启动存储清理周期任务（每 6 小时，保留策略不再只在启动时生效一次）
+                tauri::async_runtime::spawn(async move {
+                    storage_cleanup_task(state_clone5).await;
+                });
+
+                // 启动实体分类学习任务（每 30 分钟，自动归类未知应用/域名并回溯修正）
+                tauri::async_runtime::spawn(async move {
+                    entity_classify_task(state_clone6).await;
+                });
+            }
 
             tauri::async_runtime::spawn(async move {
                 background_eye_care_task(state_clone3, app_handle).await;
-            });
-
-            // 启动小时摘要生成任务（每小时检查一次）
-            tauri::async_runtime::spawn(async move {
-                hourly_summary_task(state_clone2).await;
-            });
-
-            // 启动远程截图补传任务（每 10 分钟扫描一次，兜底断网期间漏传的截图）
-            tauri::async_runtime::spawn(async move {
-                remote_upload_backfill_task(state_clone4).await;
-            });
-
-            // 启动存储清理周期任务（每 6 小时，保留策略不再只在启动时生效一次）
-            tauri::async_runtime::spawn(async move {
-                storage_cleanup_task(state_clone5).await;
-            });
-
-            // 启动实体分类学习任务（每 30 分钟，自动归类未知应用/域名并回溯修正）
-            tauri::async_runtime::spawn(async move {
-                entity_classify_task(state_clone6).await;
             });
 
             sync_effective_dock_visibility(app.handle());

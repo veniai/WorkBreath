@@ -703,6 +703,8 @@ export default {
       hideDockIconDescription: '隐藏后仅通过系统托盘访问应用',
       lightweightMode: '轻量模式',
       lightweightModeDescription: '关闭主界面后仅保留后台记录与托盘，重新打开时按需重建',
+    eyeCareOnly: '仅护眼模式',
+    eyeCareOnlyDescription: '只保留护眼计时提醒；关闭记录、截屏、AI 等后台功能，切换后重启应用生效',
       localApi: '本地 API',
       localApiDescription: '默认关闭，可按监听地址提供给本机、局域网脚本、Bot 或自动化框架调用当前设备日报能力。',
       localApiPort: '监听端口',

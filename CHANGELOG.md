@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-12-25
+
+### 修复
+- **Windows 闪退**：升级 Tauri 到 2.13 系列（`tauri-runtime-wry` / `wry 0.58`），修复 WebView2 父窗口子类在销毁流程重入时访问已清空控制器引用导致的原生空指针崩溃（`0xc0000005` / `0xc000041d`，wry 上游 #1795）。
+
+### 性能与体验
+- **仅护眼模式**：新增 `eye_care_only` 配置，可在设置 → 通用中开关（重启应用生效）。开启后仅保留护眼计时/预告/休息/锁屏与必要设置，界面只显示护眼、设置、关于；不再启动窗口监控、截屏、OCR、AI 摘要、远程补传、存储清理与实体分类任务，并使用内存数据库，不读写历史 `workreview.db`，不加载旧记录，也不触发升级后的 FTS 重建。
+
+### 升级
+- 保留既有应用标识、数据目录、更新地址和公钥；旧配置缺少 `eye_care_only` 时默认关闭，历史数据保持原样。
+
+---
+
 ## [1.6.0] - 2026-09-24
 
 ### 修复
