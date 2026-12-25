@@ -1,6 +1,6 @@
 [package]
 name = "work-review"
-version = "1.6.0"
+version = "1.6.1"
 description = "本地工作回顾与护眼节奏助手"
 authors = ["WorkBreath Team"]
 edition = "2021"
@@ -14,7 +14,7 @@ tauri-build = { version = "2", features = [] }
 workbreath-core = { path = "../crates/core" }
 
 # Tauri 核心
-tauri = { version = "2.9", features = ["macos-private-api", "tray-icon"] }
+tauri = { version = "2.13", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-single-instance = { version = "2" }
 
 # 异步运行时

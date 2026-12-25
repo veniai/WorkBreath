@@ -210,6 +210,14 @@
     dispatch('change', config);
   }
 
+  function toggleEyeCareOnly() {
+    config.eye_care_only = !config.eye_care_only;
+    if (config.eye_care_only) {
+      config.lightweight_mode = false;
+    }
+    dispatch('change', config);
+  }
+
   async function updateAutoStartLaunchMode(silentMode) {
     config.auto_start_silent = silentMode;
     try {
@@ -495,6 +503,24 @@
 
         <div class="settings-row">
           <div>
+            <span class="settings-text">{t('settingsGeneral.eyeCareOnly')}</span>
+            <p class="settings-muted mt-0.5">{t('settingsGeneral.eyeCareOnlyDescription')}</p>
+          </div>
+          <button
+            type="button"
+            on:click={toggleEyeCareOnly}
+            class="switch-track {config.eye_care_only ? 'bg-brand-500' : 'bg-slate-300 dark:bg-[rgba(255,255,255,0.14)]'}"
+            role="switch"
+            aria-label={t('settingsGeneral.eyeCareOnly')}
+            aria-checked={config.eye_care_only}
+          >
+            <span class="switch-thumb {config.eye_care_only ? 'translate-x-5' : 'translate-x-0'}"></span>
+          </button>
+        </div>
+
+        {#if !config.eye_care_only}
+        <div class="settings-row">
+          <div>
             <span class="settings-text">{t('settingsGeneral.lightweightMode')}</span>
             <p class="settings-muted mt-0.5">{t('settingsGeneral.lightweightModeDescription')}</p>
           </div>
@@ -509,6 +535,7 @@
             <span class="switch-thumb {config.lightweight_mode ? 'translate-x-5' : 'translate-x-0'}"></span>
           </button>
         </div>
+        {/if}
       </div>
     </div>
   </div>

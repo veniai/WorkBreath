@@ -157,8 +157,8 @@ test('基本设置的开关和数值输入应提供本地化可访问名称', as
     'utf8'
   );
 
-  assert.equal((source.match(/role="switch"/g) || []).length, 4);
-  assert.equal((source.match(/aria-checked=\{/g) || []).length, 4);
+  assert.equal((source.match(/role="switch"/g) || []).length, 5);
+  assert.equal((source.match(/aria-checked=\{/g) || []).length, 5);
   for (const key of [
     'workTime',
     'standardWorkHours',
@@ -167,6 +167,7 @@ test('基本设置的开关和数值输入应提供本地化可访问名称', as
     'reportAutoGenerateTime',
     'autoStart',
     'hideDockIcon',
+    'eyeCareOnly',
     'lightweightMode',
   ]) {
     assert.match(source, new RegExp(`aria-label=\\{t\\('settingsGeneral\\.${key}'\\)\\}`));

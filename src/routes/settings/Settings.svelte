@@ -42,6 +42,9 @@
   ];
 
   $: activeTabConfig = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
+  $: visibleTabs = config?.eye_care_only
+    ? tabs.filter((tab) => tab.id === 'general' || tab.id === 'appearance')
+    : tabs;
 
   // 加载配置
   async function loadConfig() {
@@ -154,6 +157,9 @@
       }
       if (typeof config.lightweight_mode !== 'boolean') {
         config.lightweight_mode = false;
+      }
+      if (typeof config.eye_care_only !== 'boolean') {
+        config.eye_care_only = false;
       }
       if (typeof config.eye_care_enabled !== 'boolean') config.eye_care_enabled = true;
       if (!Number.isInteger(config.eye_care_work_minutes)) config.eye_care_work_minutes = 40;
@@ -359,7 +365,7 @@
 
       <div class="settings-stage-layout">
         <nav class="settings-tab-rail" aria-label={t('settings.title')}>
-          {#each tabs as tab}
+          {#each visibleTabs as tab}
             <button
               data-settings-tab={tab.id}
               on:click={() => activeTab = tab.id}

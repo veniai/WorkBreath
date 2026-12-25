@@ -673,6 +673,16 @@ impl Database {
         Ok(db)
     }
 
+    /// 创建纯内存数据库（仅护眼模式使用，不读写磁盘历史库）。
+    pub fn new_in_memory() -> Result<Self> {
+        let conn = Connection::open_in_memory()?;
+        let db = Self {
+            conn: Arc::new(Mutex::new(conn)),
+        };
+        db.init_tables()?;
+        Ok(db)
+    }
+
     /// 备份数据库到目标路径
     pub fn backup_to(&self, db_path: &Path) -> Result<()> {
         if let Some(parent) = db_path.parent() {

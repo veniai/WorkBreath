@@ -590,6 +590,8 @@ export default {
       hideDockIconDescription: 'Access the app from the tray/menu bar only',
       lightweightMode: 'Lightweight mode',
       lightweightModeDescription: 'Keep background tracking and tray when the main window closes',
+    eyeCareOnly: 'Eye-care only mode',
+    eyeCareOnlyDescription: 'Keep eye-care timers only; disable recording, screenshots, AI and other background services. Restart to apply.',
       localApi: 'Local API',
       localApiDescription:
         'Disabled by default. Bind it to the address you need for local or LAN scripts, bots, and automation on this device.',
